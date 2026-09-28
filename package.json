@@ -1,6 +1,6 @@
 {
   "name": "yfinance",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Market data for Jaspers Terminal: quotes, price history, fundamentals, analysts, holders, options, news, and market movers, with no key.",
   "license": "MIT",
   "private": true,
