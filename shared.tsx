@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { useBridge, useData, usePublish, type PanelRef } from '@jaspers-ai/sdk'
 import { display as d } from './format'
-import { cleanError, position, tone, yahooPage, type Run } from './views'
+import { cleanError, position, tone, type Run } from './views'
 
 // What the five views share: the panel's state as one value, writes to it, the bar and its symbol
 // field, a section that shows its run's state before its content, figures with their sign, a range
@@ -40,17 +40,8 @@ export function Loading(): ReactElement {
   )
 }
 
-export function Bar({ children, symbol }: { children: ReactNode; symbol?: string }): ReactElement {
-  const bridge = useBridge()
-  const page = symbol ? yahooPage(symbol) : 'https://finance.yahoo.com/'
-  return (
-    <div className="yf-bar">
-      {children}
-      <button type="button" className="yf-credit" title={page} onClick={() => void bridge.openLink(page)}>
-        Yahoo Finance ↗
-      </button>
-    </div>
-  )
+export function Bar({ children }: { children: ReactNode }): ReactElement {
+  return <div className="yf-bar">{children}</div>
 }
 
 /**
@@ -118,7 +109,7 @@ export function Section({
         {aside && <span className="yf-muted yf-aside">{aside}</span>}
         {run?.loading && <span className="yf-muted yf-aside">loading…</span>}
       </h2>
-      {run?.error ? <p className="yf-error">{cleanError(run.error)}</p> : empty && !run?.loading ? <p className="yf-muted">Nothing from Yahoo Finance.</p> : children}
+      {run?.error ? <p className="yf-error">{cleanError(run.error)}</p> : empty && !run?.loading ? <p className="yf-muted">Nothing.</p> : children}
     </section>
   )
 }

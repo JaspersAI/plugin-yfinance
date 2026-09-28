@@ -1,6 +1,6 @@
 # plugin-yfinance
 
-Yahoo Finance for [Jaspers Terminal](https://github.com/JaspersAI), an open source, extensible desktop terminal for financial research.
+Market data for [Jaspers Terminal](https://github.com/JaspersAI), an open source, extensible desktop terminal for financial research.
 
 Declares `yfinance/server`, a small MCP server that runs inside the plugin and asks Yahoo Finance, with no key. Its fourteen tools are the plugin's sources, for the assistant and for research analysts:
 
@@ -29,7 +29,7 @@ And five views the assistant places and drives:
 - `yfinance/financials`, **Financials**: one statement, line items down and periods across.
 - `yfinance/options`, **Options**: calls and puts side by side for one expiration.
 
-Yahoo Finance has no official API: the server asks the endpoints Yahoo's own pages use, some quotes are delayed, and Yahoo can limit requests. The plugin is not affiliated with Yahoo; the data is for information only.
+No official API: the server asks the endpoints Yahoo's own pages use, some quotes are delayed, and Yahoo can limit requests. The plugin is not affiliated with Yahoo; the data is for information only.
 
 ## Install
 

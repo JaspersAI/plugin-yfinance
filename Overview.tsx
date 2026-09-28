@@ -17,7 +17,7 @@ export function OverviewView({ panel }: { panel: PanelRef }): ReactElement {
   const symbol = readSymbol(state)
   return (
     <div className="yf-root">
-      <Bar symbol={symbol || undefined}>
+      <Bar>
         <SymbolField symbol={symbol} onSymbol={(next) => write([['symbol', next]])} />
         <span className="yf-muted">Company</span>
       </Bar>

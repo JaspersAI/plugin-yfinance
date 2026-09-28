@@ -30,7 +30,7 @@ export function FinancialsView({ panel }: { panel: PanelRef }): ReactElement {
   const read = readFinancialsState(state)
   return (
     <div className="yf-root">
-      <Bar symbol={read.symbol || undefined}>
+      <Bar>
         <SymbolField symbol={read.symbol} onSymbol={(symbol) => write([['symbol', symbol]])} />
         <Toggle
           label="Statement"

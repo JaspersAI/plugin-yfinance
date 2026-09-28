@@ -19,7 +19,7 @@ export function OptionsView({ panel }: { panel: PanelRef }): ReactElement {
   const read = readOptionsState(state)
   return (
     <div className="yf-root">
-      <Bar symbol={read.symbol || undefined}>
+      <Bar>
         <SymbolField
           symbol={read.symbol}
           onSymbol={(symbol) => symbol !== read.symbol && write([['expiration', null], ['symbol', symbol]])}

@@ -72,7 +72,7 @@ function Quotes({ panel, symbols, onRemove }: { panel: PanelRef; symbols: string
             return (
               <tr key={symbol}>
                 <td>
-                  <button type="button" className="yf-link yf-strong" title={yahooPage(symbol)} onClick={() => void bridge.openLink(yahooPage(symbol))}>
+                  <button type="button" className="yf-link yf-strong" onClick={() => void bridge.openLink(yahooPage(symbol))}>
                     {symbol}
                   </button>
                 </td>

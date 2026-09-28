@@ -173,7 +173,7 @@ export function readFinancials(symbol: string, statement: Statement, frequency: 
     }
     if (values.size) series.set(type.slice(frequency.length), values)
   }
-  if (!series.size) throw new YahooError(`Yahoo Finance has no ${EVERY[frequency]} ${NAMES[statement]} for ${symbol}.`)
+  if (!series.size) throw new YahooError(`No ${EVERY[frequency]} ${NAMES[statement]} for ${symbol}.`)
   const lead = series.get(LEAD[statement])
   const dates = lead ? [...lead.keys()] : [...series.values()].flatMap((values) => [...values.keys()])
   const periods = [...new Set(dates)].sort((a, b) => b.localeCompare(a)).slice(0, PERIODS_MAX)
@@ -194,7 +194,7 @@ export function lineValue(kind: LineKind, value: number | null, format: { big(v:
 
 export function financialsResult(financials: Financials): ToolResult {
   const { symbol, statement, frequency, currency, periods, rows } = financials
-  const head = `${symbol} ${NAMES[statement]}, ${EVERY[frequency]}, from Yahoo Finance${currency ? `, in ${currency}` : ''}.`
+  const head = `${symbol} ${NAMES[statement]}, ${EVERY[frequency]}${currency ? `, in ${currency}` : ''}.`
   const lines = rows.map((row) => `${row.label}: ${periods.map((p) => lineValue(row.kind, row.values[p] ?? null, f)).join(' | ')}`)
   return toolResult([head, `Period ended: ${periods.join(' | ')}`, ...lines].join('\n'), financials)
 }

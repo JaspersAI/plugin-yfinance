@@ -12,7 +12,7 @@ test('expirations are days, named to Yahoo as that day at 00:00 UTC', () => {
   assert.deepEqual(readExpirations(fixture('options')), ['2026-09-18', '2026-09-21', '2026-09-23', '2026-09-25', '2026-10-02'])
   assert.equal(expirationSeconds('2026-09-18'), 1789689600)
   assert.deepEqual(nearestExpirations(readExpirations(fixture('options')), '2026-09-22', 3), ['2026-09-21', '2026-09-23', '2026-09-25'])
-  assert.throws(() => readExpirations({ optionChain: { result: [] } }), /no option chain/)
+  assert.throws(() => readExpirations({ optionChain: { result: [] } }), /no option chain/i)
 })
 
 test('the chain keeps the strikes nearest the price, sums the whole expiration, and finds the money', () => {
@@ -47,7 +47,7 @@ test('the chain keeps the strikes nearest the price, sums the whole expiration, 
 test('the text sums up the expiration and lists each side at two decimals', () => {
   const lines = optionsResult(readOptions(fixture('options'), 3)).content[0]!.text.split('\n')
   assert.deepEqual(lines.slice(0, 7), [
-    'AAPL options expiring 2026-09-18, from Yahoo Finance, in USD. Underlying 332.41, +1.07 (+0.32%).',
+    'AAPL options expiring 2026-09-18, in USD. Underlying 332.41, +1.07 (+0.32%).',
     'Expirations (5): 2026-09-18, 2026-09-21, 2026-09-23, 2026-09-25, 2026-10-02',
     'This expiration: 13 calls and 12 puts; call volume 200,214 and open interest 181,339; put volume 91,435 and open interest 68,858; put/call 0.46 by volume, 0.38 by open interest.',
     'Nearest the price, 332.50: call mid 2.95, IV 30.91%; put mid 2.82, IV 29.08%.',

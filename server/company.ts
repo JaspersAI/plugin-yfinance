@@ -18,7 +18,7 @@ export const MODULES = {
 /** The first result, with each module by name. */
 export function summaryOf(json: unknown): Row {
   const result = records(record(record(json)?.['quoteSummary'])?.['result'])[0]
-  if (!result) throw new YahooError('Yahoo Finance answered with no summary.')
+  if (!result) throw new YahooError('The market data service answered with no summary.')
   return result
 }
 
@@ -133,7 +133,7 @@ export function readProfile(symbol: string, json: unknown): Profile {
 export function profileResult(profile: Profile): ToolResult {
   const g = profile.governance
   const lines = [
-    `${title(profile.symbol, profile.name)}${profile.type ? ` (${profile.type})` : ''}, from Yahoo Finance.`,
+    `${title(profile.symbol, profile.name)}${profile.type ? ` (${profile.type})` : ''}.`,
     [
       profile.sector && `Sector: ${profile.sector}.`,
       profile.industry && `Industry: ${profile.industry}.`,
@@ -308,8 +308,8 @@ export function readStatistics(symbol: string, json: unknown): Statistics {
 export function statisticsResult(statistics: Statistics): ToolResult {
   const groups = new Map<string, Stat[]>()
   for (const row of statistics.rows) groups.set(row.group, [...(groups.get(row.group) ?? []), row])
-  const head = `${title(statistics.symbol, statistics.name)} key statistics from Yahoo Finance${statistics.currency ? `, in ${statistics.currency}` : ''}:`
-  if (!groups.size) return toolResult(`Yahoo Finance has no key statistics for ${statistics.symbol}.`, statistics)
+  const head = `${title(statistics.symbol, statistics.name)} key statistics${statistics.currency ? `, in ${statistics.currency}` : ''}:`
+  if (!groups.size) return toolResult(`No key statistics for ${statistics.symbol}.`, statistics)
   const lines = [...groups].map(([group, rows]) => `${group}: ${rows.map((row) => `${row.label} ${row.display}`).join('; ')}.`)
   return toolResult([head, ...lines].join('\n'), statistics)
 }
@@ -488,7 +488,7 @@ function spread(average: number | null, low: number | null, high: number | null,
 export function earningsResult(earnings: Earnings): ToolResult {
   const { next } = earnings
   const money = (n: number | null): string => f.fixed(n)
-  const lines = [`${title(earnings.symbol, earnings.name)} earnings from Yahoo Finance${earnings.currency ? `, in ${earnings.currency}` : ''}:`]
+  const lines = [`${title(earnings.symbol, earnings.name)} earnings${earnings.currency ? `, in ${earnings.currency}` : ''}:`]
   if (next) {
     const when = next.endDate ? `${next.date} to ${next.endDate}` : next.date
     const expected = parts(
@@ -663,7 +663,7 @@ function ratingLine(r: Rating): string {
 
 export function analystsResult(analysts: Analysts): ToolResult {
   const { target, recommendation } = analysts
-  const lines = [`${title(analysts.symbol, analysts.name)} analyst ratings from Yahoo Finance:`]
+  const lines = [`${title(analysts.symbol, analysts.name)} analyst ratings:`]
   const price = analysts.price !== null ? `Price ${f.price(analysts.price)}${analysts.currency ? ` ${analysts.currency}` : ''}.` : ''
   if (target.mean !== null) {
     const away = analysts.price ? `; the mean is ${f.signedPercent(((target.mean - analysts.price) / analysts.price) * 100)} from the price` : ''
@@ -830,7 +830,7 @@ function holdingLine(h: Holding): string {
 }
 
 export function holdersResult(holders: Holders): ToolResult {
-  const lines = [`${title(holders.symbol, holders.name)} holders from Yahoo Finance:`]
+  const lines = [`${title(holders.symbol, holders.name)} holders:`]
   const b = holders.breakdown
   if (b) {
     const institutions = b.institutionsPercent !== null
@@ -967,7 +967,7 @@ export function readFund(symbol: string, json: unknown): Fund {
 }
 
 export function fundResult(fund: Fund): ToolResult {
-  const lines = [`${title(fund.symbol, fund.name)}${fund.type ? ` (${fund.type})` : ''} from Yahoo Finance.`]
+  const lines = [`${title(fund.symbol, fund.name)}${fund.type ? ` (${fund.type})` : ''}.`]
   const about = [
     fund.family && `Family: ${fund.family}.`,
     fund.category && `Category: ${fund.category}.`,

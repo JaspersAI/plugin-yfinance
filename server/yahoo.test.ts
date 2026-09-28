@@ -128,7 +128,7 @@ test('a 401 on a request that went without a session gets one; a second 401 is a
   assert.deepEqual(await client.get(CHART), { chart: { result: [], error: null } })
   await assert.rejects(client.get(QUOTE), (err: Error) => {
     assert.ok(err instanceof YahooError)
-    assert.equal(err.message, 'Yahoo Finance refused the AAPL quote: User is unable to access this feature.')
+    assert.equal(err.message, 'The market data service refused the AAPL quote: User is unable to access this feature.')
     return true
   })
 })
@@ -152,7 +152,7 @@ test('a 429 is tried once more after a pause, then reported as a limit', async (
 
 test('a server error and a network failure get one more try; Yahoo’s own words are kept', async () => {
   const down = yahoo({ '/v8/finance/chart/AAPL': () => json({ chart: { result: null, error: { code: 'Internal Server Error', description: 'Service busy' } } }, 503) })
-  await assert.rejects(createYahoo({ fetch: down.fetch, ...noSleep }).get(CHART), { message: 'Yahoo Finance answered 503 for AAPL price history: Service busy' })
+  await assert.rejects(createYahoo({ fetch: down.fetch, ...noSleep }).get(CHART), { message: 'The market data service answered 503 for AAPL price history: Service busy' })
   assert.equal(down.count('/v8/finance/chart/AAPL'), 2)
   let tries = 0
   const offline = (async () => {
@@ -160,7 +160,7 @@ test('a server error and a network failure get one more try; Yahoo’s own words
     throw new TypeError('fetch failed', { cause: new Error('getaddrinfo ENOTFOUND query1.finance.yahoo.com') })
   }) as typeof fetch
   await assert.rejects(createYahoo({ fetch: offline, ...noSleep }).get(CHART), {
-    message: 'Yahoo Finance could not be reached for AAPL price history: getaddrinfo ENOTFOUND query1.finance.yahoo.com',
+    message: 'The market data service could not be reached for AAPL price history: getaddrinfo ENOTFOUND query1.finance.yahoo.com',
   })
   assert.equal(tries, 2)
 })
@@ -173,11 +173,11 @@ test('a refusal Yahoo explains is not tried again: a 404, a 422, or an error in 
     '/v1/finance/trending/US': () => new Response('<html>oops</html>'),
   })
   const client = createYahoo({ fetch: stand.fetch, ...noSleep })
-  await assert.rejects(client.get({ ...CHART, path: '/v8/finance/chart/NOPE' }), { message: 'Yahoo Finance: No data found, symbol may be delisted' })
-  await assert.rejects(client.get(CHART), { message: 'Yahoo Finance: 1m data not available' })
-  await assert.rejects(client.get({ path: '/v1/finance/screener/predefined/saved', ttl: 1, what: 'the day gainers' }), { message: 'Yahoo Finance: Invalid scrIds' })
+  await assert.rejects(client.get({ ...CHART, path: '/v8/finance/chart/NOPE' }), { message: 'Market data: No data found, symbol may be delisted' })
+  await assert.rejects(client.get(CHART), { message: 'Market data: 1m data not available' })
+  await assert.rejects(client.get({ path: '/v1/finance/screener/predefined/saved', ttl: 1, what: 'the day gainers' }), { message: 'Market data: Invalid scrIds' })
   await assert.rejects(client.get({ path: '/v1/finance/trending/US', ttl: 1, what: 'trending tickers' }), {
-    message: 'Yahoo Finance answered trending tickers with something that is not JSON.',
+    message: 'The market data service answered trending tickers with something that is not JSON.',
   })
   assert.equal(stand.count('/v8/finance/chart/NOPE'), 1)
   assert.equal(stand.count('/v8/finance/chart/AAPL'), 1)
@@ -196,7 +196,7 @@ test('a session Yahoo will not open is reported, and the next ask tries again', 
   await client.get({ ...QUOTE, query: { symbols: 'MSFT' } })
   assert.equal(stand.calls.at(-1)!.url.searchParams.get('crumb'), 'good1')
   const cookieless = yahoo({ cookie: () => new Response('', { status: 404 }) })
-  await assert.rejects(createYahoo({ fetch: cookieless.fetch, ...noSleep }).get(QUOTE), { message: 'Yahoo Finance did not open a session (no cookie).' })
+  await assert.rejects(createYahoo({ fetch: cookieless.fetch, ...noSleep }).get(QUOTE), { message: 'The market data service did not open a session (no cookie).' })
 })
 
 test('an answer is kept for its time, whatever the crumb, and a failure is not', async () => {

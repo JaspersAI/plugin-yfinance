@@ -88,7 +88,7 @@ export const MOVER_LISTS = {
 export type MoverList = keyof typeof MOVER_LISTS
 
 export const TRENDING_TITLE = 'Trending tickers'
-export const TRENDING_DESCRIPTION = 'The tickers people are looking up most on Yahoo Finance right now.'
+export const TRENDING_DESCRIPTION = 'The tickers people are looking up most right now.'
 
 const STATES: Record<string, string> = {
   PRE: 'pre-market',
@@ -158,7 +158,7 @@ export function readMarketSummary(json: unknown): Quote[] {
 
 export function readScreen(json: unknown): Screen {
   const screen = records(record(record(json)?.['finance'])?.['result'])[0]
-  if (!screen) throw new YahooError('Yahoo Finance answered with no screen.')
+  if (!screen) throw new YahooError('The market data service answered with no screen.')
   return {
     title: text(screen['title']) ?? 'Screen',
     description: text(screen['description']),
@@ -277,38 +277,38 @@ export function quotesResult(quotes: Quote[], asked: string[]): ToolResult {
   const lines = quotes.map(quoteLine)
   const tail = missing.length ? [`No quote for ${missing.join(', ')}. Check the symbol with the search tool.`] : []
   return toolResult(
-    capped(['Quotes from Yahoo Finance (some exchanges are delayed):'], [...lines, ...tail], (n) => `(${n} more lines left out.)`),
+    capped(['Quotes (some exchanges are delayed):'], [...lines, ...tail], (n) => `(${n} more lines left out.)`),
     { missing, rows: quotes },
   )
 }
 
 export function searchResult(query: string, matches: Match[]): ToolResult {
-  if (!matches.length) return toolResult(`No Yahoo Finance symbols match "${query}".`, { query, rows: [] })
+  if (!matches.length) return toolResult(`No symbols match "${query}".`, { query, rows: [] })
   const lines = matches.map((m) => {
     const field = m.sector && m.industry ? `${m.sector} / ${m.industry}` : (m.sector ?? m.industry)
     const about = parts(m.typeLabel ?? m.type, m.exchange, field)
     return `${m.symbol}: ${m.name ?? m.symbol}${about ? ` (${about})` : ''}`
   })
-  return toolResult([`Yahoo Finance symbols matching "${query}":`, ...lines].join('\n'), { query, rows: matches })
+  return toolResult([`Symbols matching "${query}":`, ...lines].join('\n'), { query, rows: matches })
 }
 
 export function newsResult(query: string, stories: Story[]): ToolResult {
-  if (!stories.length) return toolResult(`Yahoo Finance has no news for "${query}".`, { query, rows: [] })
+  if (!stories.length) return toolResult(`No news for "${query}".`, { query, rows: [] })
   const lines = stories.map((s) => {
     const head = parts(when(s.published), s.publisher)
     return `${head ? `${head}: ` : ''}${s.title} ${s.url}${s.tickers.length ? ` (${s.tickers.join(', ')})` : ''}`
   })
-  return toolResult([`Yahoo Finance news for "${query}", newest first:`, ...lines].join('\n'), { query, rows: stories })
+  return toolResult([`News for "${query}", newest first:`, ...lines].join('\n'), { query, rows: stories })
 }
 
 export function marketSummaryResult(region: string, rows: Quote[]): ToolResult {
   const lines = rows.map((q) => `${q.name ?? q.symbol} (${parts(q.symbol, q.type)}): ${parts(f.price(q.price, q.priceHint), move(q), state(q))}`)
-  return toolResult([`Markets from Yahoo Finance (region ${region}):`, ...lines].join('\n'), { region, rows })
+  return toolResult([`Markets (region ${region}):`, ...lines].join('\n'), { region, rows })
 }
 
 export function moversResult(list: MoverList, screen: Screen): ToolResult {
   const count = screen.total !== null ? `${screen.rows.length} of ${f.fixed(screen.total, 0)}` : `${screen.rows.length}`
-  const head = `${screen.title} (Yahoo Finance): ${screen.description ? `${screen.description} ` : ''}${count}.`
+  const head = `${screen.title}: ${screen.description ? `${screen.description} ` : ''}${count}.`
   return toolResult(capped([head], screen.rows.map(shortLine), (n) => `(${n} more left out.)`), {
     list,
     title: screen.title,

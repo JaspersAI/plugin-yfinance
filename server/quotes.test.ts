@@ -72,7 +72,7 @@ test('the quotes answer names what Yahoo did not find, and writes each quote on 
   assert.equal(result.structuredContent.rows.length, 5)
   const text = result.content[0]!.text
   const lines = text.split('\n')
-  assert.equal(lines[0], 'Quotes from Yahoo Finance (some exchanges are delayed):')
+  assert.equal(lines[0], 'Quotes (some exchanges are delayed):')
   assert.equal(
     lines[1],
     'AAPL Apple Inc. (EQUITY, NasdaqGS, USD): 332.41, +1.07 (+0.32%), market closed, post-market 333.43 (+0.31%). Day 330.70-335.48, open 332.42, previous close 331.34. Volume 35.92M, 3-month average 53.54M. Market cap 4.85T. P/E 38.03, forward P/E 34.69, EPS 8.74. Dividend yield 0.33%. 52-week range 236.65-344.57. Analysts: 2.2 - Buy. As of 2026-09-16 20:00 UTC.',
@@ -90,7 +90,7 @@ test('search reads its matches, and an empty search is an answer, not a failure'
   assert.equal(result.structuredContent.query, 'apple')
   assert.equal(result.content[0]!.text.split('\n')[1], 'AAPL: Apple Inc. (Equity, NASDAQ, Technology / Consumer Electronics)')
   const empty = searchResult('zzqqxx', readSearch(fixture('search_empty')))
-  assert.equal(empty.content[0]!.text, 'No Yahoo Finance symbols match "zzqqxx".')
+  assert.equal(empty.content[0]!.text, 'No symbols match "zzqqxx".')
   assert.deepEqual(empty.structuredContent.rows, [])
 })
 
@@ -105,12 +105,12 @@ test('news reads each story, newest first, with its link and tickers', () => {
     tickers: ['DELL', 'HPE', '^GSPC', 'CSCO', 'HPQ', 'IBM', 'AAPL'],
   })
   const text = newsResult('AAPL', stories).content[0]!.text
-  assert.equal(text.split('\n')[0], 'Yahoo Finance news for "AAPL", newest first:')
+  assert.equal(text.split('\n')[0], 'News for "AAPL", newest first:')
   assert.equal(
     text.split('\n')[1],
     '2026-09-17 01:01 UTC, Trefis: Did AI Servers Really Quadruple Dell Stock? https://finance.yahoo.com/markets/stocks/articles/did-ai-servers-really-quadruple-010109395.html (DELL, HPE, ^GSPC, CSCO, HPQ, IBM, AAPL)',
   )
-  assert.equal(newsResult('zz', []).content[0]!.text, 'Yahoo Finance has no news for "zz".')
+  assert.equal(newsResult('zz', []).content[0]!.text, 'No news for "zz".')
 })
 
 test('the market summary reads wrapped figures and short names', () => {
@@ -128,7 +128,7 @@ test('the market summary reads wrapped figures and short names', () => {
   )
   assert.equal(rows[0]!.time, '2026-09-17T01:31:53.000Z')
   const text = marketSummaryResult('US', rows).content[0]!.text
-  assert.equal(text.split('\n')[0], 'Markets from Yahoo Finance (region US):')
+  assert.equal(text.split('\n')[0], 'Markets (region US):')
   assert.equal(text.split('\n')[1], 'S&P Futures (ES=F, FUTURE): 7,664.50, +41.50 (+0.54%), market open')
   assert.equal(text.split('\n')[3], 'EUR/USD (EURUSD=X, CURRENCY): 1.1461, -0.0008 (-0.07%), market open')
 })
@@ -150,7 +150,7 @@ test('a saved screen reads its title and quotes; trending reads its symbols', ()
   assert.equal(result.structuredContent.list, 'gainers')
   assert.equal(result.structuredContent.title, 'Day Gainers')
   const lines = result.content[0]!.text.split('\n')
-  assert.equal(lines[0], 'Day Gainers (Yahoo Finance): Discover the equities with the greatest gains in the trading day. 3 of 91.')
+  assert.equal(lines[0], 'Day Gainers: Discover the equities with the greatest gains in the trading day. 3 of 91.')
   assert.equal(lines[1], 'AXTI AXT, Inc.: 64.30 +11.44%, volume 12.00M, market cap 4.22B, NasdaqGS')
   assert.deepEqual(readTrending(fixture('trending')), ['NBIS', 'MEDS', 'BA', 'GNRC', 'ON', 'DLXY', 'SNYR', 'BE', 'FLNC', 'INTC'])
   assert.throws(() => readScreen({ finance: { result: [] } }), /no screen/)

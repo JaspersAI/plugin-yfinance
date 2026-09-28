@@ -31,20 +31,6 @@ select {
   border-bottom: 1px solid var(--jaspers-border, #e5e5e5);
 }
 
-.yf-credit {
-  margin-left: auto;
-  border: 0;
-  background: none;
-  color: var(--jaspers-muted-foreground, #737373);
-  font-size: 12px;
-  padding: 0;
-  cursor: pointer;
-}
-
-.yf-credit:hover {
-  color: var(--jaspers-foreground, #171717);
-}
-
 .yf-input,
 .yf-select {
   border: 1px solid var(--jaspers-border, #e5e5e5);

@@ -41,7 +41,7 @@ test('a profile reads the company, its address, governance, and officers', () =>
   assert.deepEqual(rows[1], { name: 'Mr. Kevan Parekh', title: 'Senior VP & CFO', age: 53, pay: 4034174, payYear: 2025 })
   const lines = profileResult(profile).content[0]!.text.split('\n')
   assert.deepEqual(lines.slice(0, 5), [
-    'AAPL Apple Inc. (EQUITY), from Yahoo Finance.',
+    'AAPL Apple Inc. (EQUITY).',
     'Sector: Technology. Industry: Consumer Electronics. Employees: 150,000.',
     'Headquarters: One Apple Park Way, Cupertino, CA 95014, United States. Phone: (408) 996-1010. Website: https://www.apple.com. Investor relations: http://investor.apple.com/.',
     'ISS governance risk, 1 (low) to 10 (high), as of 2026-09-01: overall 1, audit 2, board 1, compensation 6, shareholder rights 1.',
@@ -58,7 +58,7 @@ test('a fund’s profile has no company fields, and says what it has', () => {
   assert.equal(profile.governance, null)
   assert.deepEqual(profile.rows, [])
   const text = profileResult(profile).content[0]!.text
-  assert.equal(text.split('\n')[0], 'SPY State Street SPDR S&P 500 ETF Trust (ETF), from Yahoo Finance.')
+  assert.equal(text.split('\n')[0], 'SPY State Street SPDR S&P 500 ETF Trust (ETF).')
   assert.match(text, /^Business summary: The trust seeks/m)
   assert.doesNotMatch(text, /Officers|Sector/)
 })
@@ -85,7 +85,7 @@ test('statistics read by group, with percent in percent and dates as days', () =
   )
   assert.equal(new Set(statistics.rows.map((row) => row.group)).size, 9)
   const lines = statisticsResult(statistics).content[0]!.text.split('\n')
-  assert.equal(lines[0], 'AAPL Apple Inc. key statistics from Yahoo Finance, in USD:')
+  assert.equal(lines[0], 'AAPL Apple Inc. key statistics, in USD:')
   assert.equal(
     lines[1],
     'Valuation: Market cap 4.85T; Enterprise value 4.87T; Trailing P/E 38.03; Forward P/E 34.69; PEG ratio 2.67; Price/sales (ttm) 10.39; Price/book 45.16; EV/revenue 10.44; EV/EBITDA 29.01.',
@@ -130,7 +130,7 @@ test('earnings read the next report, the last four quarters newest first, and th
   assert.deepEqual(earnings.annual[0], { year: 2022, revenue: 394328000000, earnings: 99803000000 })
   const text = earningsResult(earnings).content[0]!.text
   const lines = text.split('\n')
-  assert.equal(lines[0], 'AAPL Apple Inc. earnings from Yahoo Finance, in USD:')
+  assert.equal(lines[0], 'AAPL Apple Inc. earnings, in USD:')
   assert.equal(lines[1], 'Next report: 2026-10-29 (confirmed). Expected EPS 1.98 (1.93 to 2.07), revenue 113.62B (112.25B to 117.22B).')
   assert.equal(lines[2], 'Last earnings call: 2026-07-30. Ex-dividend date: 2026-08-10. Dividend paid: 2026-08-13.')
   assert.equal(lines[3], 'Last quarters, newest first (EPS estimate, actual, surprise):')
@@ -164,7 +164,7 @@ test('analysts read targets, consensus, the monthly mix, and rating changes in w
   assert.equal(needham.targetAction, null)
   const lines = analystsResult(readAnalysts('AAPL', fixture('analysts'), 10)).content[0]!.text.split('\n')
   assert.deepEqual(lines.slice(0, 5), [
-    'AAPL Apple Inc. analyst ratings from Yahoo Finance:',
+    'AAPL Apple Inc. analyst ratings:',
     'Price 332.41 USD. Price targets from 39 analysts: low 215.00, mean 327.20, median 335.00, high 405.00; the mean is -1.57% from the price.',
     'Consensus: buy, mean 2.20 on a scale from 1 (strong buy) to 5 (strong sell).',
     'Ratings by month (strong buy, buy, hold, sell, strong sell): this month 6, 19, 13, 3, 3; 1 month ago 6, 19, 14, 3, 2; 2 months ago 6, 22, 14, 2, 2; 3 months ago 6, 22, 16, 1, 2.',
@@ -207,7 +207,7 @@ test('holders read the breakdown, institutions, funds, insiders, and their trade
   })
   assert.equal(readHolders('AAPL', fixture('holders'), 2).transactions.length, 2)
   const lines = holdersResult(holders).content[0]!.text.split('\n')
-  assert.equal(lines[0], 'AAPL Apple Inc. holders from Yahoo Finance:')
+  assert.equal(lines[0], 'AAPL Apple Inc. holders:')
   assert.equal(lines[1], 'Insiders hold 1.65% and institutions 66.34% (67.45% of the float), across 7,759 institutions.')
   assert.equal(lines[2], 'Top institutions (shares, % held, value, as of, change):')
   assert.equal(lines[3], 'Blackrock Inc.: 1.16B, 7.97%, 386.59B, 2026-06-30, +1.60%')
@@ -247,7 +247,7 @@ test('a fund reads its profile, returns, mix, sectors, and top holdings; a stock
   assert.deepEqual(rows[0], { symbol: 'NVDA', name: 'NVIDIA Corp', percent: 8.0787 })
   const lines = fundResult(fund).content[0]!.text.split('\n')
   assert.deepEqual(lines, [
-    'SPY State Street SPDR S&P 500 ETF Trust (ETF) from Yahoo Finance.',
+    'SPY State Street SPDR S&P 500 ETF Trust (ETF).',
     'Family: State Street Investment Management. Category: Large Blend. Legal type: Exchange Traded Fund. Inception: 1993-01-22.',
     'Net assets 811.94B USD. Expense ratio 0.0945%. Turnover 3.00%. Yield 0.98%. NAV 760.69. P/E 24.36. Beta (3 years) 1.00.',
     'Returns: year to date +12.17%, 3-year average +20.59%, 5-year average +12.89%.',

@@ -38,7 +38,7 @@ test('an annual statement reads the lead line’s periods and drops lines with n
   assert.deepEqual(income.rows[3]!.values, { '2025-09-30': null, '2024-09-30': null, '2023-09-30': 3933000000, '2022-09-30': 2931000000 })
   const lines = financialsResult(income).content[0]!.text.split('\n')
   assert.deepEqual(lines, [
-    'AAPL income statement, annual, from Yahoo Finance, in USD.',
+    'AAPL income statement, annual, in USD.',
     'Period ended: 2025-09-30 | 2024-09-30 | 2023-09-30 | 2022-09-30',
     'Total revenue: 416.16B | 391.04B | 383.29B | 394.33B',
     'Gross profit: 195.20B | 180.68B | 169.15B | 170.78B',
@@ -58,7 +58,7 @@ test('quarterly and trailing statements keep their own periods', () => {
   assert.deepEqual(trailing.periods, ['2026-06-30', '2025-06-30'])
   assert.deepEqual(trailing.rows.map((row) => row.key), ['TotalRevenue', 'NetIncome', 'DilutedEPS'])
   assert.deepEqual(trailing.rows[2]!.values, { '2026-06-30': 8.72, '2025-06-30': 6.59 })
-  assert.equal(financialsResult(trailing).content[0]!.text.split('\n')[0], 'AAPL income statement, trailing twelve months, from Yahoo Finance, in USD.')
+  assert.equal(financialsResult(trailing).content[0]!.text.split('\n')[0], 'AAPL income statement, trailing twelve months, in USD.')
 })
 
 test('balance sheet and cash flow read in statement order', () => {
@@ -71,7 +71,7 @@ test('balance sheet and cash flow read in statement order', () => {
 
 test('no data, and a trailing balance sheet, are refusals in words', () => {
   assert.throws(() => readFinancials('NOPE123X', 'income', 'annual', fixture('ts_bad')), {
-    message: 'Yahoo Finance has no annual income statement for NOPE123X.',
+    message: 'No annual income statement for NOPE123X.',
   })
   assert.throws(() => readFinancials('AAPL', 'balance', 'trailing', fixture('ts_balance_annual')), {
     message: 'A balance sheet has no trailing twelve months: it is a point in time. Ask for annual or quarterly.',

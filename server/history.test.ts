@@ -58,7 +58,7 @@ test('intraday bars carry the market’s time; a bar with no close is left out',
 test('the text sums up the period, then lists the bars and the corporate actions', () => {
   const lines = historyResult(readHistory(fixture('chart_daily'))).content[0]!.text.split('\n')
   assert.deepEqual(lines, [
-    'AAPL Apple Inc. price history from Yahoo Finance: 5 daily bars from 2026-09-10 to 2026-09-16, in USD (NasdaqGS, America/New_York).',
+    'AAPL Apple Inc. price history: 5 daily bars from 2026-09-10 to 2026-09-16, in USD (NasdaqGS, America/New_York).',
     'Close 326.57 to 332.41 (+1.79%). High 336.22 on 2026-09-11, low 316.51 on 2026-09-10.',
     'date,open,high,low,close,adj close,volume',
     '2026-09-10,316.67,326.74,316.51,326.57,326.57,70011900',
@@ -68,7 +68,7 @@ test('the text sums up the period, then lists the bars and the corporate actions
     '2026-09-16,332.53,335.48,330.70,332.41,332.41,35920400',
   ])
   const events = historyResult(readHistory(fixture('chart_events'))).content[0]!.text.split('\n')
-  assert.equal(events[0], 'NVDA NVIDIA Corporation price history from Yahoo Finance: 4 quarterly bars from 2026-03-01 to 2026-09-16, in USD (NasdaqGS, America/New_York).')
+  assert.equal(events[0], 'NVDA NVIDIA Corporation price history: 4 quarterly bars from 2026-03-01 to 2026-09-16, in USD (NasdaqGS, America/New_York).')
   assert.deepEqual(events.slice(-2), ['Dividends per share: 2026-03-11 0.01, 2026-06-04 0.25, 2026-09-10 0.25.', 'Splits: 2024-06-10 10:1.'])
 })
 
@@ -87,6 +87,6 @@ test('many bars: the text keeps the latest and says how to get the rest; the row
 test('a chart with no bars reads empty and says so', () => {
   const empty = readHistory({ chart: { result: [{ meta: { symbol: 'X', dataGranularity: '1d', range: '5d' }, timestamp: [], indicators: { quote: [{}] } }], error: null } })
   assert.equal(empty.rows.length, 0)
-  assert.equal(historyResult(empty).content[0]!.text, 'Yahoo Finance has no 1d bars for X over 5d.')
+  assert.equal(historyResult(empty).content[0]!.text, 'No 1d bars for X over 5d.')
   assert.throws(() => readHistory({ chart: { result: [] } }), /no price history/)
 })

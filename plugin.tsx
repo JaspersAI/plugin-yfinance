@@ -50,7 +50,7 @@ const marketSummary = tool('get_market_summary', 30 * SECOND)
 const movers = tool('get_market_movers', MINUTE)
 const fund = tool('get_fund_holdings', 6 * HOUR)
 
-const Symbol = z.string().max(32).default('').describe('A Yahoo Finance symbol: AAPL, BRK-B, SHOP.TO, ^GSPC, ES=F, EURUSD=X, BTC-USD.')
+const Symbol = z.string().max(32).default('').describe('A symbol: AAPL, BRK-B, SHOP.TO, ^GSPC, ES=F, EURUSD=X, BTC-USD.')
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const Amount = z.number().nullable()
 const Errors = z.string().nullable()
@@ -135,7 +135,7 @@ const OptionsOutput = z.object({
 export default definePlugin({
   id: 'yfinance',
   connections: {
-    // Yahoo Finance has no MCP server, so this runs the small one in server/, on the Node the app
+    // No MCP server, so this runs the small one in server/, on the Node the app
     // runs on, which strips the types. No key: Yahoo asks for none.
     server: defineConnection({
       command: ['node', '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', 'server/main.ts'],

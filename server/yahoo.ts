@@ -20,7 +20,7 @@ const RETRY_MS = 800
 const AT_ONCE = 4
 const KEPT = 300
 
-export const RATE_LIMITED = 'Yahoo Finance is limiting requests from this network (429). Try again in a minute.'
+export const RATE_LIMITED = 'The market data service is limiting requests from this network (429). Try again in a minute.'
 
 /** A refusal worded for the caller. */
 export class YahooError extends Error {}
@@ -149,18 +149,18 @@ export function createYahoo({ fetch: send = fetch, sleep = (ms) => new Promise((
       })
       cookie = cookieHeader(setCookiesOf(home.headers))
       await home.arrayBuffer().catch(() => undefined)
-      if (!cookie) throw new YahooError('Yahoo Finance did not open a session (no cookie).')
+      if (!cookie) throw new YahooError('The market data service did not open a session (no cookie).')
       answer = await send(`${API}${CRUMB_PATH}`, {
         headers: { 'user-agent': USER_AGENT, accept: '*/*', cookie },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       })
     } catch (err) {
       if (err instanceof YahooError) throw err
-      throw new YahooError(`Yahoo Finance could not be reached for a session: ${reason(err)}`)
+      throw new YahooError(`The market data service could not be reached for a session: ${reason(err)}`)
     }
     const crumb = (await answer.text()).trim()
     if (answer.status === 429) throw new YahooError(RATE_LIMITED)
-    if (!answer.ok || !isCrumb(crumb)) throw new YahooError(`Yahoo Finance did not open a session (${answer.status}).`)
+    if (!answer.ok || !isCrumb(crumb)) throw new YahooError(`The market data service did not open a session (${answer.status}).`)
     return { cookie, crumb }
   }
 
@@ -209,7 +209,7 @@ export function createYahoo({ fetch: send = fetch, sleep = (ms) => new Promise((
           await sleep(RETRY_MS)
           continue
         }
-        throw new YahooError(`Yahoo Finance could not be reached for ${request.what}: ${reason(err)}`)
+        throw new YahooError(`The market data service could not be reached for ${request.what}: ${reason(err)}`)
       }
       const { status } = answer
       if (status === 401 && !renewed) {
@@ -225,11 +225,11 @@ export function createYahoo({ fetch: send = fetch, sleep = (ms) => new Promise((
       const body = parse(answer.body)
       const said = yahooError(body)
       if (status === 429) throw new YahooError(RATE_LIMITED)
-      if (status === 401) throw new YahooError(`Yahoo Finance refused ${request.what}: ${said ?? 'not authorized'}.`)
-      if (status >= 500) throw new YahooError(`Yahoo Finance answered ${status} for ${request.what}${said ? `: ${said}` : '.'}`)
-      if (status < 200 || status >= 300) throw new YahooError(said ? `Yahoo Finance: ${said}` : `Yahoo Finance answered ${status} for ${request.what}.`)
-      if (body === undefined) throw new YahooError(`Yahoo Finance answered ${request.what} with something that is not JSON.`)
-      if (said) throw new YahooError(`Yahoo Finance: ${said}`)
+      if (status === 401) throw new YahooError(`The market data service refused ${request.what}: ${said ?? 'not authorized'}.`)
+      if (status >= 500) throw new YahooError(`The market data service answered ${status} for ${request.what}${said ? `: ${said}` : '.'}`)
+      if (status < 200 || status >= 300) throw new YahooError(said ? `Market data: ${said}` : `The market data service answered ${status} for ${request.what}.`)
+      if (body === undefined) throw new YahooError(`The market data service answered ${request.what} with something that is not JSON.`)
+      if (said) throw new YahooError(`Market data: ${said}`)
       return body
     }
   }

@@ -63,7 +63,7 @@ function rounder(hint: number | null): (value: number | null) => number | null {
 
 export function readHistory(json: unknown): History {
   const chart = records(record(record(json)?.['chart'])?.['result'])[0]
-  if (!chart) throw new YahooError('Yahoo Finance answered with no price history.')
+  if (!chart) throw new YahooError('The market data service answered with no price history.')
   const meta = record(chart['meta']) ?? {}
   const offset = num(meta['gmtoffset']) ?? 0
   const interval = text(meta['dataGranularity']) ?? '1d'
@@ -138,13 +138,13 @@ export function historyResult(history: History, maxBars = TEXT_BARS): ToolResult
   const structured = { ...history }
   if (!rows.length) {
     const over = history.range ? `over ${history.range}` : 'between the dates asked'
-    return toolResult(`Yahoo Finance has no ${interval} bars for ${symbol} ${over}.`, structured)
+    return toolResult(`No ${interval} bars for ${symbol} ${over}.`, structured)
   }
   const hint = history.priceHint
   const first = rows[0]!
   const last = rows.at(-1)!
   const where = [history.exchange, history.timezone].filter(Boolean).join(', ')
-  const head = `${symbol}${history.name ? ` ${history.name}` : ''} price history from Yahoo Finance: ${rows.length} ${NAMES[interval] ?? `${interval}`} bar${
+  const head = `${symbol}${history.name ? ` ${history.name}` : ''} price history: ${rows.length} ${NAMES[interval] ?? `${interval}`} bar${
     rows.length === 1 ? '' : 's'
   } from ${first.date} to ${last.date}${history.currency ? `, in ${history.currency}` : ''}${where ? ` (${where})` : ''}.`
   const high = extreme(rows, 'high')

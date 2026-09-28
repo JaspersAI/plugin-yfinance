@@ -115,7 +115,7 @@ function Markets({ panel, list }: { panel: PanelRef; list: MoverList }): ReactEl
               return (
                 <tr key={symbol}>
                   <td>
-                    <button type="button" className="yf-link yf-strong" title={yahooPage(symbol)} onClick={() => open(symbol)}>
+                    <button type="button" className="yf-link yf-strong" onClick={() => open(symbol)}>
                       {symbol}
                     </button>
                   </td>

@@ -108,7 +108,7 @@ test('the server offers its fourteen read-only tools, each described, and says w
     assert.ok((tool.description ?? '').length > 60, tool.name)
     assert.equal(tool.annotations?.readOnlyHint, true)
   }
-  assert.match(client.getInstructions() ?? '', /Yahoo Finance/)
+  assert.match(client.getInstructions() ?? '', /^Market data, with no official API/)
   const history = tools.find((tool) => tool.name === 'get_price_history')!
   assert.deepEqual(history.inputSchema.required, ['symbol'])
 })
@@ -134,7 +134,7 @@ test('every tool answers text and rows from Yahoo’s answers', async () => {
   for (const [name, args, rows] of calls) {
     const result = await call(client, name, args)
     assert.equal(result.isError, undefined, `${name}: ${textOf(result)}`)
-    assert.ok(textOf(result).includes('Yahoo Finance'), name)
+    assert.ok(textOf(result).trim().length > 0, name)
     assert.equal(result.structuredContent?.rows.length, rows, name)
   }
 })
@@ -161,13 +161,13 @@ test('symbols: case and repeats are forgiven, a malformed one is refused, and a 
   assert.equal(stand.asked.at(-1)!.searchParams.get('symbols'), 'AAPL,NOPE123X')
   const none = await call(client, 'get_quote', { symbols: ['NOPE123X'] })
   assert.equal(none.isError, true)
-  assert.equal(textOf(none), 'Yahoo Finance has no quote for NOPE123X. Check the symbol with search.')
+  assert.equal(textOf(none), 'No quote for NOPE123X. Check the symbol with search.')
   const bad = await call(client, 'get_key_statistics', { symbol: 'AAPL; drop' })
-  assert.equal(textOf(bad), '"AAPL; drop" is not a Yahoo Finance symbol. Find one with search.')
+  assert.equal(textOf(bad), '"AAPL; drop" is not a symbol. Find one with search.')
   const unknown = await call(client, 'get_company_profile', { symbol: 'nope123x' })
-  assert.equal(textOf(unknown), 'Yahoo Finance: Quote not found for symbol: NOPE123X')
+  assert.equal(textOf(unknown), 'Market data: Quote not found for symbol: NOPE123X')
   const delisted = await call(client, 'get_price_history', { symbol: 'NOPE123X' })
-  assert.equal(textOf(delisted), 'Yahoo Finance: No data found, symbol may be delisted')
+  assert.equal(textOf(delisted), 'Market data: No data found, symbol may be delisted')
 })
 
 test('price history takes a range or dates, and asks Yahoo for dividends and splits', async () => {
@@ -239,7 +239,7 @@ test('trending tickers keep Yahoo’s order, priced by one quote call', async ()
     ['NBIS', 'BA'],
   )
   assert.equal(stand.asked.find((url) => url.pathname === '/v7/finance/quote')!.searchParams.get('symbols'), 'NBIS,MEDS,BA')
-  assert.match(textOf(result), /^Trending tickers \(Yahoo Finance\): .* 2 of 3\.$/m)
+  assert.match(textOf(result), /^Trending tickers: .* 2 of 3\.$/m)
   await call(client, 'get_market_movers', { list: 'undervalued_large_caps', limit: 5 })
   const screen = stand.asked.at(-1)!
   assert.equal(screen.searchParams.get('scrIds'), 'undervalued_large_caps')
@@ -252,5 +252,5 @@ test('a stock is not a fund, and Yahoo limiting requests is said plainly', async
   const limited = await connect(yahoo({ '/v1/finance/search': () => new Response('Too Many Requests', { status: 429 }) }).fetch)
   const refused = await call(limited, 'get_news', { query: 'AAPL' })
   assert.equal(refused.isError, true)
-  assert.equal(textOf(refused), 'Yahoo Finance is limiting requests from this network (429). Try again in a minute.')
+  assert.equal(textOf(refused), 'The market data service is limiting requests from this network (429). Try again in a minute.')
 })

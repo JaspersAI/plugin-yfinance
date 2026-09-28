@@ -51,9 +51,9 @@ const HOUR = 60 * MINUTE
 const DAY_SECONDS = 86_400
 
 const INSTRUCTIONS = [
-  'Market data from Yahoo Finance, which has no official API: quotes (some exchanges delayed), price history, company profiles, key statistics, financial statements, earnings and estimates, analyst ratings, holders, option chains, news, a market summary, market movers, and fund holdings. No key is needed.',
-  'Symbols are Yahoo’s: AAPL, BRK-B, SHOP.TO, 7203.T, ^GSPC (index), ES=F (future), EURUSD=X (currency), BTC-USD (crypto). search finds one from a name.',
-  'In structured results, a field whose name ends in Percent is in percent (7.97 is 7.97%). Yahoo can be wrong or late and can limit requests; say where figures come from.',
+  'Market data, with no official API: quotes (some exchanges delayed), price history, company profiles, key statistics, financial statements, earnings and estimates, analyst ratings, holders, option chains, news, a market summary, market movers, and fund holdings. No key is needed.',
+  'Symbols: AAPL, BRK-B, SHOP.TO, 7203.T, ^GSPC (index), ES=F (future), EURUSD=X (currency), BTC-USD (crypto). search finds one from a name.',
+  'In structured results, a field whose name ends in Percent is in percent (7.97 is 7.97%). The data can be wrong or late, and requests can be limited.',
 ].join(' ')
 
 /** A refusal worded for the caller. */
@@ -63,7 +63,7 @@ const SYMBOL = /^[A-Z0-9.^=&-]{1,32}$/
 
 function symbolOf(raw: string): string {
   const symbol = raw.trim().toUpperCase()
-  if (!SYMBOL.test(symbol)) throw new Refusal(`"${raw.trim().slice(0, 40)}" is not a Yahoo Finance symbol. Find one with search.`)
+  if (!SYMBOL.test(symbol)) throw new Refusal(`"${raw.trim().slice(0, 40)}" is not a symbol. Find one with search.`)
   return symbol
 }
 
@@ -80,7 +80,7 @@ function answer<A>(run: (args: A) => Promise<ToolResult>): (args: A) => Promise<
       return await run(args)
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
-      const text = err instanceof Refusal || err instanceof YahooError ? message : `Reading Yahoo Finance’s answer failed: ${message}`
+      const text = err instanceof Refusal || err instanceof YahooError ? message : `Reading the market data answer failed: ${message}`
       return { content: [{ type: 'text', text }], isError: true }
     }
   }
@@ -118,14 +118,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
     .string()
     .min(1)
     .max(40)
-    .describe('A Yahoo Finance symbol: AAPL, BRK-B, SHOP.TO, ^GSPC (index), ES=F (future), EURUSD=X (currency), BTC-USD (crypto).')
+    .describe('A symbol: AAPL, BRK-B, SHOP.TO, ^GSPC (index), ES=F (future), EURUSD=X (currency), BTC-USD (crypto).')
   const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
   server.registerTool(
     'search',
     {
       description:
-        'Finds Yahoo Finance symbols by company name, ticker, or keyword: stocks, ETFs, funds, indices, futures, currencies, and crypto, with the exchange, sector, and industry. Use it when unsure of a symbol, or for a listing on another exchange (SHOP.TO, APC.DE).',
+        'Finds symbols by company name, ticker, or keyword: stocks, ETFs, funds, indices, futures, currencies, and crypto, with the exchange, sector, and industry. Use it when unsure of a symbol, or for a listing on another exchange (SHOP.TO, APC.DE).',
       inputSchema: {
         query: z.string().min(1).max(100).describe('A name, ticker, or keyword: "apple", "nvidia", "gold".'),
         limit: z.number().int().min(1).max(20).optional().describe('How many matches, 8 by default.'),
@@ -148,14 +148,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_quote',
     {
       description:
-        'Live quotes from Yahoo Finance for up to 50 symbols at once: price, change, day range, volume, market cap, P/E, EPS, dividend yield, 52-week range, market state, pre- or post-market price, and the average analyst rating. Some exchanges are delayed.',
+        'Live quotes for up to 50 symbols at once: price, change, day range, volume, market cap, P/E, EPS, dividend yield, 52-week range, market state, pre- or post-market price, and the average analyst rating. Some exchanges are delayed.',
       inputSchema: { symbols: z.array(Symbol).min(1).max(50).describe('The symbols, like ["AAPL", "MSFT", "^GSPC"].') },
       annotations: READ_ONLY,
     },
     answer(async ({ symbols }: { symbols: string[] }) => {
       const asked = [...new Set(symbols.map(symbolOf))]
       const found = await quotes(asked)
-      if (!found.length) throw new Refusal(`Yahoo Finance has no quote for ${asked.join(', ')}. Check the symbol with search.`)
+      if (!found.length) throw new Refusal(`No quote for ${asked.join(', ')}. Check the symbol with search.`)
       return quotesResult(found, asked)
     }),
   )
@@ -164,7 +164,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_price_history',
     {
       description:
-        'Price history from Yahoo Finance: open, high, low, close, adjusted close, and volume per bar, a summary of the period, and the dividends and splits in it. Give range (1y by default) or start and end dates, and interval (1d by default). Minute bars reach back 8 days for 1m and 60 days for other minute sizes; hourly bars 730 days. The text lists the latest 400 bars.',
+        'Price history: open, high, low, close, adjusted close, and volume per bar, a summary of the period, and the dividends and splits in it. Give range (1y by default) or start and end dates, and interval (1d by default). Minute bars reach back 8 days for 1m and 60 days for other minute sizes; hourly bars 730 days. The text lists the latest 400 bars.',
       inputSchema: {
         symbol: Symbol,
         range: z.enum(RANGES).optional().describe('How far back, ending now: 1d, 5d, 1mo, 3mo, 6mo, ytd, 1y (default), 2y, 5y, 10y, max. Ignored when start is given.'),
@@ -206,7 +206,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_company_profile',
     {
       description:
-        'A company’s profile from Yahoo Finance: sector, industry, employees, headquarters, phone, website, business summary, officers with their pay, and ISS governance risk scores. For a fund, its summary.',
+        'A company’s profile: sector, industry, employees, headquarters, phone, website, business summary, officers with their pay, and ISS governance risk scores. For a fund, its summary.',
       inputSchema: { symbol: Symbol },
       annotations: READ_ONLY,
     },
@@ -220,7 +220,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_key_statistics',
     {
       description:
-        'Key statistics from Yahoo Finance: valuation (market cap, enterprise value, trailing and forward P/E, PEG, price/sales, price/book, EV/revenue, EV/EBITDA), margins and returns, revenue and earnings growth, cash and debt, beta and moving averages, shares, float, short interest, dividends, and fiscal dates.',
+        'Key statistics: valuation (market cap, enterprise value, trailing and forward P/E, PEG, price/sales, price/book, EV/revenue, EV/EBITDA), margins and returns, revenue and earnings growth, cash and debt, beta and moving averages, shares, float, short interest, dividends, and fiscal dates.',
       inputSchema: { symbol: Symbol },
       annotations: READ_ONLY,
     },
@@ -234,7 +234,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_financials',
     {
       description:
-        'A company’s financial statements from Yahoo Finance: the income statement, balance sheet, or cash flow statement, annual (about four years), quarterly (about five quarters), or trailing twelve months (income and cash flow). Values are as reported, in the statement’s currency, one column per period, latest first.',
+        'A company’s financial statements: the income statement, balance sheet, or cash flow statement, annual (about four years), quarterly (about five quarters), or trailing twelve months (income and cash flow). Values are as reported, in the statement’s currency, one column per period, latest first.',
       inputSchema: {
         symbol: Symbol,
         statement: z.enum(STATEMENTS).optional().describe('income (default), balance, or cashflow.'),
@@ -261,7 +261,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_earnings',
     {
       description:
-        'Earnings from Yahoo Finance: the next report date with its EPS and revenue estimates, the last four quarters’ EPS against estimates, analyst estimates for this and next quarter and fiscal year (EPS, revenue, growth, trend, revisions), dividend dates, and annual revenue and earnings.',
+        'Earnings: the next report date with its EPS and revenue estimates, the last four quarters’ EPS against estimates, analyst estimates for this and next quarter and fiscal year (EPS, revenue, growth, trend, revisions), dividend dates, and annual revenue and earnings.',
       inputSchema: { symbol: Symbol },
       annotations: READ_ONLY,
     },
@@ -275,7 +275,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_analyst_ratings',
     {
       description:
-        'Analyst views from Yahoo Finance: price targets (low, mean, median, high), the consensus rating, the monthly count of strong buy to strong sell ratings, and the latest upgrades, downgrades, and target changes by firm.',
+        'Analyst views: price targets (low, mean, median, high), the consensus rating, the monthly count of strong buy to strong sell ratings, and the latest upgrades, downgrades, and target changes by firm.',
       inputSchema: {
         symbol: Symbol,
         limit: z.number().int().min(1).max(50).optional().describe('How many rating changes, newest first; 15 by default.'),
@@ -292,7 +292,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_holders',
     {
       description:
-        'Who owns a company, from Yahoo Finance: the insider and institutional share, the top institutions and funds with their stakes and changes, insiders and their holdings, recent insider purchases and sales, and six months of net insider buying.',
+        'Who owns a company: the insider and institutional share, the top institutions and funds with their stakes and changes, insiders and their holdings, recent insider purchases and sales, and six months of net insider buying.',
       inputSchema: {
         symbol: Symbol,
         limit: z.number().int().min(1).max(25).optional().describe('How many of each list; 10 by default.'),
@@ -309,7 +309,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_options_chain',
     {
       description:
-        'An option chain from Yahoo Finance: the expiration dates, and for one expiration (the nearest by default) the calls and puts at the strikes nearest the price, with last, bid, ask, volume, open interest, implied volatility, and whether in the money; the expiration’s totals and put/call ratios; and the at-the-money strike. Prices can be delayed.',
+        'An option chain: the expiration dates, and for one expiration (the nearest by default) the calls and puts at the strikes nearest the price, with last, bid, ask, volume, open interest, implied volatility, and whether in the money; the expiration’s totals and put/call ratios; and the at-the-money strike. Prices can be delayed.',
       inputSchema: {
         symbol: Symbol,
         expiration: Day.optional().describe('The expiration day, YYYY-MM-DD, one of those listed; the nearest when left out.'),
@@ -325,7 +325,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       let json = await yahoo.get({ path, crumb: true, ttl: MINUTE, what: `${symbol} options` })
       if (expiration) {
         const listed = readExpirations(json, symbol)
-        if (!listed.length) throw new Refusal(`Yahoo Finance lists no options for ${symbol}.`)
+        if (!listed.length) throw new Refusal(`No options are listed for ${symbol}.`)
         if (!listed.includes(expiration)) {
           throw new Refusal(`${symbol} has no options expiring ${expiration}. The nearest expirations: ${nearestExpirations(listed, expiration).join(', ')}.`)
         }
@@ -340,7 +340,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   server.registerTool(
     'get_news',
     {
-      description: 'Recent news from Yahoo Finance for a ticker or a topic, newest first: headline, publisher, time, link, and the tickers each story mentions.',
+      description: 'Recent news for a ticker or a topic, newest first: headline, publisher, time, link, and the tickers each story mentions.',
       inputSchema: {
         query: z.string().min(1).max(100).describe('A ticker (AAPL) or a topic ("rate cut").'),
         limit: z.number().int().min(1).max(20).optional().describe('How many stories; 10 by default.'),
@@ -363,7 +363,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_market_summary',
     {
       description:
-        'A snapshot of the markets from Yahoo Finance: the main index futures or indices, oil, gold, silver, the 10-year Treasury yield, the VIX, major currencies, and crypto, each with price and change. region is a two-letter market: US by default, or GB, DE, FR, IN, HK, JP, AU, CA, and others.',
+        'A snapshot of the markets: the main index futures or indices, oil, gold, silver, the 10-year Treasury yield, the VIX, major currencies, and crypto, each with price and change. region is a two-letter market: US by default, or GB, DE, FR, IN, HK, JP, AU, CA, and others.',
       inputSchema: { region: z.string().regex(/^[A-Za-z]{2}$/).optional().describe('Two letters, US by default.') },
       annotations: READ_ONLY,
     },
@@ -384,7 +384,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   server.registerTool(
     'get_market_movers',
     {
-      description: `Lists of US stocks from Yahoo Finance, each with price, change, volume, and market cap: today's gainers, losers, and most active, the trending tickers, and saved screens (${lists
+      description: `Lists of US stocks, each with price, change, volume, and market cap: today's gainers, losers, and most active, the trending tickers, and saved screens (${lists
         .filter((l) => !['gainers', 'losers', 'most_active', 'trending'].includes(l))
         .join(', ')}).`,
       inputSchema: {
@@ -418,7 +418,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_fund_holdings',
     {
       description:
-        'An ETF’s or mutual fund’s profile from Yahoo Finance: family, category, net assets, expense ratio, turnover, yield, NAV, returns, asset mix, sector weights, and top holdings.',
+        'An ETF’s or mutual fund’s profile: family, category, net assets, expense ratio, turnover, yield, NAV, returns, asset mix, sector weights, and top holdings.',
       inputSchema: { symbol: Symbol },
       annotations: READ_ONLY,
     },

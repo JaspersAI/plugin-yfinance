@@ -95,7 +95,7 @@ function sum(contracts: Contract[], key: 'volume' | 'openInterest'): number {
 
 export function chainOf(json: unknown, symbol?: string): Row {
   const chain = records(record(record(json)?.['optionChain'])?.['result'])[0]
-  if (!chain) throw new YahooError(`Yahoo Finance has no option chain${symbol ? ` for ${symbol}` : ''}.`)
+  if (!chain) throw new YahooError(`No option chain${symbol ? ` for ${symbol}` : ''}.`)
   return chain
 }
 
@@ -113,7 +113,7 @@ export function readOptions(json: unknown, strikes: number, asked?: string): Opt
   const quote = record(chain['quote']) ?? {}
   const expirations = readExpirations(json, asked)
   const set = records(chain['options'])[0]
-  if (!set) throw new YahooError(`Yahoo Finance lists no options for ${symbol}.`)
+  if (!set) throw new YahooError(`No options are listed for ${symbol}.`)
   const calls = records(set['calls']).map((c) => ({ strike: num(c['strike']), contract: readContract(c) }))
   const puts = records(set['puts']).map((p) => ({ strike: num(p['strike']), contract: readContract(p) }))
   const byStrike = new Map<number, OptionRow>()
@@ -193,7 +193,7 @@ export function optionsResult(options: Options, show: Side = 'both'): ToolResult
   const { symbol, underlying, totals, atm, priceHint: hint } = options
   const move = underlying.change !== null ? `, ${f.signed(underlying.change, hint)} (${f.signedPercent(underlying.changePercent)})` : ''
   const lines = [
-    `${symbol} options expiring ${options.expiration}, from Yahoo Finance${options.currency ? `, in ${options.currency}` : ''}. Underlying ${f.price(underlying.price, hint)}${move}.`,
+    `${symbol} options expiring ${options.expiration}${options.currency ? `, in ${options.currency}` : ''}. Underlying ${f.price(underlying.price, hint)}${move}.`,
     `Expirations (${options.expirations.length}): ${options.expirations.join(', ')}`,
     `This expiration: ${totals.calls} calls and ${totals.puts} puts; call volume ${f.fixed(totals.callVolume, 0)} and open interest ${f.fixed(
       totals.callOpenInterest,
