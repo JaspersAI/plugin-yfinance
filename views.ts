@@ -299,6 +299,38 @@ export function readMarketList(state: unknown): MoverList {
   return typeof listed === 'string' && listed in MOVER_LISTS ? (listed as MoverList) : 'gainers'
 }
 
+export type MoverUniverse = 'all' | 'large'
+
+/** Which primary tab a mover list belongs under, or null for a saved screen. */
+export function moverTabOf(list: MoverList): MoverList | null {
+  if (list === 'all_gainers') return 'gainers'
+  if (list === 'all_losers') return 'losers'
+  return MARKET_TABS.some((t) => t.list === list) ? list : null
+}
+
+/** Whether a mover list has an All caps / >$2B cap-universe toggle, and which side is active. */
+export function moverUniverseOf(list: MoverList): MoverUniverse | null {
+  if (list === 'all_gainers' || list === 'all_losers') return 'all'
+  if (list === 'gainers' || list === 'losers') return 'large'
+  return null
+}
+
+/** Choosing a primary tab preserves All caps vs >$2B when moving between Gainers and Losers. */
+export function switchMoverTab(current: MoverList, tab: MoverList): MoverList {
+  if (moverUniverseOf(current) === 'all') {
+    if (tab === 'gainers') return 'all_gainers'
+    if (tab === 'losers') return 'all_losers'
+  }
+  return tab
+}
+
+/** Switching between All caps and >$2B while viewing Gainers or Losers. */
+export function switchMoverUniverse(current: MoverList, universe: MoverUniverse): MoverList {
+  if (current === 'gainers' || current === 'all_gainers') return universe === 'all' ? 'all_gainers' : 'gainers'
+  if (current === 'losers' || current === 'all_losers') return universe === 'all' ? 'all_losers' : 'losers'
+  return current
+}
+
 type Listing = { symbol: string; name: string | null; price: number | null; changePercent: number | null }
 
 function listing(q: Row): Listing {

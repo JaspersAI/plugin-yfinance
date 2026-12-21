@@ -7,6 +7,8 @@ import { buildUrl, cookieHeader, createYahoo, isCrumb, RATE_LIMITED, USER_AGENT,
 
 interface Call {
   url: URL
+  method: string | undefined
+  body: string | undefined
   headers: Record<string, string>
   redirect: string | undefined
 }
@@ -29,7 +31,13 @@ function yahoo(routes: Record<string, Handler>): { calls: Call[]; count: (path: 
   const seen = new Map<string, number>()
   const stand = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input))
-    calls.push({ url, headers: { ...(init?.headers as Record<string, string>) }, redirect: init?.redirect })
+    calls.push({
+      url,
+      method: init?.method,
+      body: typeof init?.body === 'string' ? init.body : undefined,
+      headers: { ...(init?.headers as Record<string, string>) },
+      redirect: init?.redirect,
+    })
     const key = url.host === 'fc.yahoo.com' ? 'cookie' : url.pathname
     const n = (seen.get(key) ?? 0) + 1
     seen.set(key, n)
@@ -237,4 +245,45 @@ test('at most four requests are out at once', async () => {
   await Promise.all(Array.from({ length: 10 }, (_, i) => client.get({ ...CHART, query: { range: `${i}d` } })))
   assert.equal(stand.count('/v8/finance/chart/AAPL'), 10)
   assert.equal(most, 4)
+})
+
+test('a request with a body sends JSON POST with crumb and caches separately per body', async () => {
+  const stand = yahoo({
+    ...SESSION,
+    '/v1/finance/screener': (_url, n) => json({ finance: { result: [{ total: n, quotes: [] }], error: null } }),
+  })
+  const client = createYahoo({ fetch: stand.fetch, ...noSleep })
+  const first = await client.get({
+    path: '/v1/finance/screener',
+    query: { formatted: false },
+    body: { sortType: 'DESC', size: 10 },
+    crumb: true,
+    ttl: 60_000,
+    what: 'all gainers',
+  })
+  const same = await client.get({
+    path: '/v1/finance/screener',
+    query: { formatted: false },
+    body: { sortType: 'DESC', size: 10 },
+    crumb: true,
+    ttl: 60_000,
+    what: 'all gainers',
+  })
+  const other = await client.get({
+    path: '/v1/finance/screener',
+    query: { formatted: false },
+    body: { sortType: 'ASC', size: 10 },
+    crumb: true,
+    ttl: 60_000,
+    what: 'all losers',
+  })
+  assert.deepEqual(first, same)
+  assert.notDeepEqual(first, other)
+  assert.equal(stand.count('/v1/finance/screener'), 2)
+  const post = stand.calls.find((c) => c.url.pathname === '/v1/finance/screener')!
+  assert.equal(post.method, 'POST')
+  assert.equal(post.headers['content-type'], 'application/json')
+  assert.equal(post.headers['cookie'], 'A3=d=one; B=x')
+  assert.equal(post.url.searchParams.get('crumb'), 'crumb1')
+  assert.deepEqual(JSON.parse(post.body!), { sortType: 'DESC', size: 10 })
 })

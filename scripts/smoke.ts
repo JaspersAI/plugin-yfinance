@@ -25,6 +25,8 @@ const CALLS: [string, Record<string, unknown>][] = [
   ['get_options_chain', { symbol: 'SPY', strikes: 3 }],
   ['get_news', { query: 'NVDA', limit: 5 }],
   ['get_market_summary', {}],
+  ['get_market_movers', { list: 'all_gainers', limit: 5 }],
+  ['get_market_movers', { list: 'all_losers', limit: 5 }],
   ['get_market_movers', { list: 'gainers', limit: 5 }],
   ['get_market_movers', { list: 'trending', limit: 5 }],
   ['get_market_movers', { list: 'undervalued_growth', limit: 5 }],

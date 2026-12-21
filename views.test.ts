@@ -12,6 +12,8 @@ import {
   financialsSummary,
   marketsOutput,
   marketsSummary,
+  moverTabOf,
+  moverUniverseOf,
   OUTPUT_MAX,
   overviewOutput,
   overviewStats,
@@ -30,6 +32,8 @@ import {
   runOf,
   signedText,
   smallPercent,
+  switchMoverTab,
+  switchMoverUniverse,
   isFund,
   tone,
   watchlistOutput,
@@ -211,6 +215,21 @@ test('the markets view publishes its tiles and the top of its list', () => {
   assert.ok(bytes(output) < OUTPUT_MAX)
   assert.equal(marketsSummary({}, output), 'Markets: S&P Futures +0.54%, Crude Oil −0.21%, EUR/USD −0.07%; Day Gainers: AXTI +11.44%, ARQT +11.19%, FPS +11.10%')
   assert.equal(marketsSummary({ list: 'losers' }, {}), 'Markets: losers')
+  assert.equal(readMarketList({ list: 'all_gainers' }), 'all_gainers')
+  assert.equal(readMarketList({ list: 'all_losers' }), 'all_losers')
+  assert.equal(moverTabOf('all_gainers'), 'gainers')
+  assert.equal(moverTabOf('all_losers'), 'losers')
+  assert.equal(moverTabOf('most_active'), 'most_active')
+  assert.equal(moverTabOf('undervalued_growth'), null)
+  assert.equal(moverUniverseOf('all_gainers'), 'all')
+  assert.equal(moverUniverseOf('gainers'), 'large')
+  assert.equal(moverUniverseOf('trending'), null)
+  assert.equal(switchMoverTab('all_gainers', 'losers'), 'all_losers')
+  assert.equal(switchMoverTab('gainers', 'losers'), 'losers')
+  assert.equal(switchMoverTab('all_gainers', 'trending'), 'trending')
+  assert.equal(switchMoverUniverse('gainers', 'all'), 'all_gainers')
+  assert.equal(switchMoverUniverse('all_losers', 'large'), 'losers')
+  assert.equal(switchMoverUniverse('trending', 'all'), 'trending')
 })
 
 test('the financials view publishes its periods and key lines', () => {

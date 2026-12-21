@@ -72,8 +72,10 @@ export type Screen = {
   rows: Quote[]
 }
 
-/** The lists the movers tool offers: the name it takes, and Yahoo's saved screen (trending has none). */
+/** The lists the movers tool offers: the name it takes, and Yahoo's saved screen (custom/trending lists have none). */
 export const MOVER_LISTS = {
+  all_gainers: null,
+  all_losers: null,
   gainers: 'day_gainers',
   losers: 'day_losers',
   most_active: 'most_actives',
@@ -86,6 +88,55 @@ export const MOVER_LISTS = {
 } as const
 
 export type MoverList = keyof typeof MOVER_LISTS
+export type AllMarketMoverList = 'all_gainers' | 'all_losers'
+
+/** Major US equity exchanges (NYSE, NasdaqGS/GM/CM, NYSE American). */
+export const US_EXCHANGES = ['NYQ', 'NMS', 'NGM', 'NCM', 'ASE'] as const
+export const ALL_MARKET_MIN_VOLUME = 15_000
+
+export const ALL_MARKET_META: Record<
+  AllMarketMoverList,
+  { title: string; description: string; sortType: 'DESC' | 'ASC'; operator: 'gt' | 'lt' }
+> = {
+  all_gainers: {
+    title: 'All-market day gainers',
+    description: 'US NYSE, NASDAQ, and NYSE American stocks with the largest daily percentage gains across all market caps and prices (volume >= 15,000).',
+    sortType: 'DESC',
+    operator: 'gt',
+  },
+  all_losers: {
+    title: 'All-market day losers',
+    description: 'US NYSE, NASDAQ, and NYSE American stocks with the largest daily percentage losses across all market caps and prices (volume >= 15,000).',
+    sortType: 'ASC',
+    operator: 'lt',
+  },
+}
+
+/** Custom POST body for Yahoo's equity screener across all US major-exchange stocks without a market-cap or price floor. */
+export function allMarketMoverQuery(which: AllMarketMoverList, count: number): Record<string, unknown> {
+  const meta = ALL_MARKET_META[which]
+  return {
+    size: count,
+    offset: 0,
+    sortField: 'percentchange',
+    sortType: meta.sortType,
+    quoteType: 'EQUITY',
+    query: {
+      operator: 'AND',
+      operands: [
+        { operator: 'eq', operands: ['region', 'us'] },
+        {
+          operator: 'OR',
+          operands: US_EXCHANGES.map((exchange) => ({ operator: 'eq', operands: ['exchange', exchange] })),
+        },
+        { operator: meta.operator, operands: ['percentchange', 0] },
+        // Require a positive market cap so warrants, rights, and units without market cap stay out.
+        { operator: 'gt', operands: ['intradaymarketcap', 0] },
+        { operator: 'gte', operands: ['dayvolume', ALL_MARKET_MIN_VOLUME] },
+      ],
+    },
+  }
+}
 
 export const TRENDING_TITLE = 'Trending tickers'
 export const TRENDING_DESCRIPTION = 'The tickers people are looking up most right now.'
@@ -165,6 +216,20 @@ export function readScreen(json: unknown): Screen {
     total: num(screen['total']),
     rows: present(records(screen['quotes']).map((q) => readQuote(q))),
   }
+}
+
+/** Reads an all-market custom screen answer, supplying its title/description and sorting by live changePercent. */
+export function readAllMarketScreen(which: AllMarketMoverList, json: unknown): Screen {
+  const screen = readScreen(json)
+  const meta = ALL_MARKET_META[which]
+  const dir = meta.sortType === 'DESC' ? -1 : 1
+  const rows = [...screen.rows].sort((a, b) => {
+    if (a.changePercent === null && b.changePercent === null) return 0
+    if (a.changePercent === null) return 1
+    if (b.changePercent === null) return -1
+    return (a.changePercent - b.changePercent) * dir
+  })
+  return { ...screen, title: meta.title, description: meta.description, rows }
 }
 
 export function readTrending(json: unknown): string[] {
