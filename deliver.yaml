@@ -1,0 +1,5 @@
+# How Deliver checks a change to this repo: matches .github/workflows/ci.yml.
+verify:
+  - npm ci
+  - npm run typecheck
+  - npm test

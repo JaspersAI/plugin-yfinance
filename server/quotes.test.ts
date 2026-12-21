@@ -2,10 +2,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
+  ALL_MARKET_MIN_VOLUME,
+  allMarketMoverQuery,
   marketSummaryResult,
   moversResult,
   newsResult,
   quotesResult,
+  readAllMarketScreen,
   readMarketSummary,
   readNews,
   readQuotes,
@@ -13,6 +16,7 @@ import {
   readSearch,
   readTrending,
   searchResult,
+  US_EXCHANGES,
 } from './quotes.ts'
 
 // Quotes, search, news, the market summary, and the movers, read from Yahoo's own answers (trimmed
@@ -154,4 +158,68 @@ test('a saved screen reads its title and quotes; trending reads its symbols', ()
   assert.equal(lines[1], 'AXTI AXT, Inc.: 64.30 +11.44%, volume 12.00M, market cap 4.22B, NasdaqGS')
   assert.deepEqual(readTrending(fixture('trending')), ['NBIS', 'MEDS', 'BA', 'GNRC', 'ON', 'DLXY', 'SNYR', 'BE', 'FLNC', 'INTC'])
   assert.throws(() => readScreen({ finance: { result: [] } }), /no screen/)
+})
+
+test('all-market mover queries target US exchanges across all caps and prices, and sort results by live changePercent', () => {
+  const gainQuery = allMarketMoverQuery('all_gainers', 25)
+  assert.equal(gainQuery['size'], 25)
+  assert.equal(gainQuery['sortField'], 'percentchange')
+  assert.equal(gainQuery['sortType'], 'DESC')
+  assert.equal(gainQuery['quoteType'], 'EQUITY')
+  const operands = (gainQuery['query'] as { operands: { operator: string; operands: unknown[] }[] }).operands
+  assert.deepEqual(operands[0], { operator: 'eq', operands: ['region', 'us'] })
+  assert.deepEqual(
+    (operands[1]!.operands as { operands: string[] }[]).map((o) => o.operands[1]),
+    [...US_EXCHANGES],
+  )
+  assert.deepEqual(operands[2], { operator: 'gt', operands: ['percentchange', 0] })
+  assert.deepEqual(operands[3], { operator: 'gt', operands: ['intradaymarketcap', 0] })
+  assert.deepEqual(operands[4], { operator: 'gte', operands: ['dayvolume', ALL_MARKET_MIN_VOLUME] })
+
+  const lossQuery = allMarketMoverQuery('all_losers', 10)
+  assert.equal(lossQuery['sortType'], 'ASC')
+  assert.deepEqual((lossQuery['query'] as { operands: unknown[] }).operands[2], { operator: 'lt', operands: ['percentchange', 0] })
+
+  const raw = {
+    finance: {
+      result: [
+        {
+          total: 2900,
+          quotes: [
+            { symbol: 'LOW', shortName: 'Low', regularMarketPrice: 0.9, regularMarketChangePercent: 99.3 },
+            { symbol: 'MISSING', shortName: 'Missing', regularMarketPrice: 1.0 },
+            { symbol: 'HIGH', shortName: 'High', regularMarketPrice: 12.7, regularMarketChangePercent: 123.5 },
+          ],
+        },
+      ],
+    },
+  }
+  const gained = readAllMarketScreen('all_gainers', raw)
+  assert.equal(gained.title, 'All-market day gainers')
+  assert.match(gained.description ?? '', /all market caps and prices/i)
+  assert.equal(gained.total, 2900)
+  assert.deepEqual(
+    gained.rows.map((r) => r.symbol),
+    ['HIGH', 'LOW', 'MISSING'],
+  )
+
+  const lost = readAllMarketScreen('all_losers', {
+    finance: {
+      result: [
+        {
+          total: 2100,
+          quotes: [
+            { symbol: 'MILD', regularMarketChangePercent: -15.2 },
+            { symbol: 'NONE' },
+            { symbol: 'DEEP', regularMarketChangePercent: -74.8 },
+          ],
+        },
+      ],
+    },
+  })
+  assert.equal(lost.title, 'All-market day losers')
+  assert.deepEqual(
+    lost.rows.map((r) => r.symbol),
+    ['DEEP', 'MILD', 'NONE'],
+  )
 })

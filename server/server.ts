@@ -19,11 +19,13 @@ import { FREQUENCIES, financialsResult, readFinancials, STATEMENTS, timeseriesQu
 import { historyResult, INTERVALS, isIntraday, RANGES, readHistory } from './history.ts'
 import { expirationSeconds, nearestExpirations, optionsResult, readExpirations, readOptions, SIDES } from './options.ts'
 import {
+  allMarketMoverQuery,
   marketSummaryResult,
   MOVER_LISTS,
   moversResult,
   newsResult,
   quotesResult,
+  readAllMarketScreen,
   readMarketSummary,
   readNews,
   readQuotes,
@@ -381,14 +383,23 @@ export function createServer(options: ServerOptions = {}): McpServer {
 
   const lists = Object.keys(MOVER_LISTS) as [MoverList, ...MoverList[]]
 
+  const savedScreens = lists.filter((l) => !['all_gainers', 'all_losers', 'gainers', 'losers', 'most_active', 'trending'].includes(l))
+
   server.registerTool(
     'get_market_movers',
     {
-      description: `Lists of US stocks, each with price, change, volume, and market cap: today's gainers, losers, and most active, the trending tickers, and saved screens (${lists
-        .filter((l) => !['gainers', 'losers', 'most_active', 'trending'].includes(l))
-        .join(', ')}).`,
+      description:
+        'Lists of US stock movers (price, change, volume, market cap): all_gainers and all_losers (all-market NYSE/NASDAQ/AMEX), gainers/losers/most_active (>$2B cap), trending, and saved screens. ' +
+        'Use all_gainers or all_losers for unfiltered top daily % gainers/losers across all market caps and prices (volume >= 15,000); ' +
+        "gainers and losers use Yahoo's predefined day_gainers/day_losers screens (market cap > $2B, price >= $5); " +
+        `saved screens: ${savedScreens.join(', ')}.`,
       inputSchema: {
-        list: z.enum(lists).optional().describe('gainers (default), losers, most_active, trending, or a saved screen.'),
+        list: z
+          .enum(lists)
+          .optional()
+          .describe(
+            'all_gainers or all_losers (all-market US NYSE/NASDAQ/AMEX by daily % change, no market-cap or price floor), gainers (default; Yahoo day_gainers, >$2B cap, >=$5), losers (>$2B cap, >=$5), most_active (>$2B cap), trending, or a saved screen.',
+          ),
         limit: z.number().int().min(1).max(100).optional().describe('How many; 25 by default.'),
       },
       annotations: READ_ONLY,
@@ -396,6 +407,17 @@ export function createServer(options: ServerOptions = {}): McpServer {
     answer(async ({ list, limit }: { list?: MoverList; limit?: number }) => {
       const which = list ?? 'gainers'
       const count = limit ?? 25
+      if (which === 'all_gainers' || which === 'all_losers') {
+        const json = await yahoo.get({
+          path: '/v1/finance/screener',
+          query: { formatted: false },
+          body: allMarketMoverQuery(which, count),
+          crumb: true,
+          ttl: MINUTE,
+          what: `the ${which.replace(/_/g, ' ')} list`,
+        })
+        return moversResult(which, readAllMarketScreen(which, json))
+      }
       const saved = MOVER_LISTS[which]
       if (saved) {
         const json = await yahoo.get({

@@ -20,7 +20,7 @@ export const WATCHLIST_INSTRUCTIONS = [
 
 export const MARKETS_INSTRUCTIONS = [
   'The market at a glance: tiles for index futures, commodities, the 10-year yield, the VIX, currencies, and crypto, then a list of US stocks, both asked again every minute.',
-  'state.list is gainers (default), losers, most_active, trending, or a saved screen: undervalued_growth, growth_technology, aggressive_small_caps, small_cap_gainers, undervalued_large_caps.',
+  'state.list is all_gainers or all_losers (all-market US NYSE/NASDAQ/NYSE American daily % movers across all market caps and prices, volume >= 15,000 — use these for "top gainers", "best performers today", or "biggest losers"), gainers (default; Yahoo predefined day_gainers restricted to market cap > $2B and price >= $5), losers (>$2B cap, >=$5), most_active (>$2B cap), trending, or a saved screen: undervalued_growth, growth_technology, aggressive_small_caps, small_cap_gainers, undervalued_large_caps.',
   'output.tiles holds each tile’s symbol, price, and change in percent; output.top the first ten of the list, and output.total how many the list has. For more of a list, call the movers source with a limit.',
   SOURCE,
 ].join('\n')

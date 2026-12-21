@@ -4,12 +4,24 @@ import { display as d } from './format'
 import type { MoverList } from './server/quotes'
 import { Bar, Loading, Section, Signed, useEvery, usePanelStateValue, useStateWriter } from './shared'
 import { num, text } from './values'
-import { MARKET_SCREENS, MARKET_TABS, marketsOutput, readMarketList, REFRESH_MS, tone, yahooPage } from './views'
+import {
+  MARKET_SCREENS,
+  MARKET_TABS,
+  marketsOutput,
+  moverTabOf,
+  moverUniverseOf,
+  readMarketList,
+  REFRESH_MS,
+  switchMoverTab,
+  switchMoverUniverse,
+  tone,
+  yahooPage,
+} from './views'
 import './styles.css'
 
 // The market at a glance: Yahoo's summary strip (index futures, commodities, rates, currencies,
-// crypto) as tiles, then one of Yahoo's lists of stocks. Both are asked again every minute. A tab or
-// the screens menu writes `list`.
+// crypto) as tiles, then one of Yahoo's lists of stocks. Both are asked again every minute. A tab,
+// the cap-universe toggle on gainers/losers, or the screens menu writes `list`.
 
 const LIMIT = 25
 
@@ -18,6 +30,8 @@ export function MarketsView({ panel }: { panel: PanelRef }): ReactElement {
   const write = useStateWriter(panel)
   if (state === undefined) return <Loading />
   const list = readMarketList(state)
+  const activeTab = moverTabOf(list)
+  const universe = moverUniverseOf(list)
   const screen = MARKET_SCREENS.some((s) => s.list === list)
   return (
     <div className="yf-root">
@@ -27,14 +41,34 @@ export function MarketsView({ panel }: { panel: PanelRef }): ReactElement {
             <button
               key={tab.list}
               type="button"
-              className={tab.list === list ? 'yf-tab yf-tab-on' : 'yf-tab'}
-              aria-pressed={tab.list === list}
-              onClick={() => write([['list', tab.list]])}
+              className={tab.list === activeTab ? 'yf-tab yf-tab-on' : 'yf-tab'}
+              aria-pressed={tab.list === activeTab}
+              onClick={() => write([['list', switchMoverTab(list, tab.list)]])}
             >
               {tab.label}
             </button>
           ))}
         </nav>
+        {universe !== null && (
+          <div className="yf-toggle" role="group" aria-label="Market cap filter">
+            <button
+              type="button"
+              className={universe === 'all' ? 'yf-tab yf-tab-on' : 'yf-tab'}
+              aria-pressed={universe === 'all'}
+              onClick={() => write([['list', switchMoverUniverse(list, 'all')]])}
+            >
+              All caps
+            </button>
+            <button
+              type="button"
+              className={universe === 'large' ? 'yf-tab yf-tab-on' : 'yf-tab'}
+              aria-pressed={universe === 'large'}
+              onClick={() => write([['list', switchMoverUniverse(list, 'large')]])}
+            >
+              &gt;$2B
+            </button>
+          </div>
+        )}
         <select
           className={screen ? 'yf-select yf-tab-on' : 'yf-select'}
           aria-label="Screens"

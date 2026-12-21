@@ -18,7 +18,7 @@ Declares `yfinance/server`, a small MCP server that runs inside the plugin and a
 | `options` | Expirations and the chain nearest the price, with volume, open interest, and implied volatility |
 | `news` | Headlines for a ticker or a topic |
 | `market-summary` | Index futures, commodities, rates, currencies, and crypto |
-| `movers` | Gainers, losers, most active, trending, and saved screens |
+| `movers` | All-market and large-cap gainers/losers, most active, trending, and saved screens |
 | `fund` | An ETF's or mutual fund's profile, returns, sector weights, and top holdings |
 
 And five views the assistant places and drives:

@@ -30,6 +30,8 @@ export type Query = Record<string, string | number | boolean | undefined>
 export interface YahooRequest {
   path: string
   query?: Query
+  /** JSON body; sends POST when given. */
+  body?: unknown
   /** Whether the endpoint needs the session's crumb. */
   crumb?: boolean
   /** How long the answer is kept, in ms. */
@@ -186,11 +188,17 @@ export function createYahoo({ fetch: send = fetch, sleep = (ms) => new Promise((
     return session()
   }
 
-  async function ask(url: string, cookie: string | null): Promise<Answer> {
+  async function ask(url: string, cookie: string | null, body?: unknown): Promise<Answer> {
     return slot(async () => {
       const headers: Record<string, string> = { 'user-agent': USER_AGENT, accept: 'application/json' }
       if (cookie) headers['cookie'] = cookie
-      const response = await send(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
+      const init: RequestInit = { headers, signal: AbortSignal.timeout(TIMEOUT_MS) }
+      if (body !== undefined) {
+        headers['content-type'] = 'application/json'
+        init.method = 'POST'
+        init.body = JSON.stringify(body)
+      }
+      const response = await send(url, init)
       return { status: response.status, body: await response.text() }
     })
   }
@@ -202,7 +210,7 @@ export function createYahoo({ fetch: send = fetch, sleep = (ms) => new Promise((
     for (;;) {
       let answer: Answer
       try {
-        answer = await ask(buildUrl(request.path, request.query, current?.crumb), current?.cookie ?? null)
+        answer = await ask(buildUrl(request.path, request.query, current?.crumb), current?.cookie ?? null, request.body)
       } catch (err) {
         if (!retried) {
           retried = true
@@ -236,7 +244,8 @@ export function createYahoo({ fetch: send = fetch, sleep = (ms) => new Promise((
 
   return {
     get(request) {
-      const key = buildUrl(request.path, request.query)
+      const url = buildUrl(request.path, request.query)
+      const key = request.body === undefined ? url : `POST ${url} ${JSON.stringify(request.body)}`
       const hit = kept.get(key)
       if (hit && now() - hit.at < hit.ttl) return hit.value
       const value = load(request)

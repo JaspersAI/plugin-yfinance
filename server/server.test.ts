@@ -30,13 +30,15 @@ const TIMESERIES: Record<string, string> = {
 }
 
 /** Yahoo's stand-in, answering like Yahoo did; `answers` replaces a path's answer. Every URL is kept. */
-function yahoo(answers: Record<string, (url: URL) => Response> = {}): { asked: URL[]; fetch: typeof fetch } {
+function yahoo(answers: Record<string, (url: URL, init?: RequestInit) => Response> = {}): { asked: URL[]; bodies: Record<string, string>; fetch: typeof fetch } {
   const asked: URL[] = []
-  const stand = async (input: string | URL | Request): Promise<Response> => {
+  const bodies: Record<string, string> = {}
+  const stand = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input))
     asked.push(url)
     const { pathname: path, searchParams: q } = url
-    if (answers[path]) return answers[path](url)
+    if (typeof init?.body === 'string') bodies[path] = init.body
+    if (answers[path]) return answers[path](url, init)
     if (url.host === 'fc.yahoo.com') return new Response('', { status: 404, headers: { 'set-cookie': 'A3=d=test; Path=/' } })
     if (path === '/v1/test/getcrumb') return new Response('crumb1')
     if (path === '/v1/finance/search') return json(fixture(q.get('quotesCount') === '0' ? 'news' : q.get('q') === 'zzqqxx' ? 'search_empty' : 'search'))
@@ -56,10 +58,11 @@ function yahoo(answers: Record<string, (url: URL) => Response> = {}): { asked: U
     if (path === '/v7/finance/options/AAPL') return json(fixture(q.get('date') === '1789948800' ? 'options_date' : 'options'))
     if (path === '/v6/finance/quote/marketSummary') return json(fixture('market_summary'))
     if (path === '/v1/finance/screener/predefined/saved') return json(fixture('day_gainers'))
+    if (path === '/v1/finance/screener') return json(fixture('day_gainers'))
     if (path === '/v1/finance/trending/US') return json(fixture('trending'))
     return new Response('Not Found', { status: 404 })
   }
-  return { asked, fetch: stand as typeof fetch }
+  return { asked, bodies, fetch: stand as typeof fetch }
 }
 
 async function connect(fetch: typeof globalThis.fetch): Promise<Client> {
@@ -253,4 +256,30 @@ test('a stock is not a fund, and Yahoo limiting requests is said plainly', async
   const refused = await call(limited, 'get_news', { query: 'AAPL' })
   assert.equal(refused.isError, true)
   assert.equal(textOf(refused), 'The market data service is limiting requests from this network (429). Try again in a minute.')
+})
+
+test('all_gainers and all_losers POST to Yahoo screener with a crumb, and the tool description distinguishes all-market from >$2B lists', async () => {
+  const stand = yahoo()
+  const client = await connect(stand.fetch)
+  const { tools } = await client.listTools()
+  const movers = tools.find((t) => t.name === 'get_market_movers')!
+  const firstSentence = movers.description!.split(/(?<=\.)\s+/)[0]!
+  assert.ok(firstSentence.length <= 200, `first sentence too long: ${firstSentence.length}`)
+  assert.match(firstSentence, /all_gainers.*all_losers.*>\$2B/i)
+  assert.match(movers.description!, /market cap > \$2B, price >= \$5/)
+
+  const gained = await call(client, 'get_market_movers', { list: 'all_gainers', limit: 10 })
+  assert.equal(gained.isError, undefined)
+  assert.equal(gained.structuredContent?.['list'], 'all_gainers')
+  assert.equal(gained.structuredContent?.['title'], 'All-market day gainers')
+  const url = stand.asked.find((u) => u.pathname === '/v1/finance/screener')!
+  assert.equal(url.searchParams.get('crumb'), 'crumb1')
+  assert.equal(JSON.parse(stand.bodies['/v1/finance/screener']!)['sortType'], 'DESC')
+  assert.equal(JSON.parse(stand.bodies['/v1/finance/screener']!)['size'], 10)
+
+  const lost = await call(client, 'get_market_movers', { list: 'all_losers', limit: 7 })
+  assert.equal(lost.isError, undefined)
+  assert.equal(lost.structuredContent?.['title'], 'All-market day losers')
+  assert.equal(JSON.parse(stand.bodies['/v1/finance/screener']!)['sortType'], 'ASC')
+  assert.equal(JSON.parse(stand.bodies['/v1/finance/screener']!)['size'], 7)
 })
